@@ -1,0 +1,86 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Third-Party Integrations (Mock)</h1>
+    <p class="page-subtitle">Simulated external API integrations for payment verification, shipment tracking, and FX rates with SQL audit logging.</p>
+  </div>
+  <div class="header-actions">
+    <button type="button" class="btn btn-secondary" ng-click="vm.loadLogs()">Refresh Logs</button>
+  </div>
+</div>
+
+<div class="grid-3">
+  <div class="card">
+    <div class="card-header"><h3>Payment Gateway Check</h3></div>
+    <div class="card-body">
+      <div class="form-group" style="margin-bottom:10px;">
+        <label class="form-label">Invoice or Order Number</label>
+        <input type="text" class="form-control" ng-model="vm.paymentRef" placeholder="INV-2026-5001">
+      </div>
+      <button type="button" class="btn btn-primary" style="width:100%;" ng-click="vm.verifyPayment()" ng-disabled="vm.paymentLoading">
+        {{ vm.paymentLoading ? 'Checking...' : 'Verify Payment Status' }}
+      </button>
+      <pre class="pre-json" style="margin-top:12px;" ng-if="vm.paymentResult">{{ vm.prettyJson(vm.paymentResult) }}</pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h3>Shipping Tracker</h3></div>
+    <div class="card-body">
+      <div class="form-group" style="margin-bottom:10px;">
+        <label class="form-label">Order Number</label>
+        <input type="text" class="form-control" ng-model="vm.orderNumber" placeholder="ORD-2026-1002">
+      </div>
+      <button type="button" class="btn btn-primary" style="width:100%;" ng-click="vm.trackShipment()" ng-disabled="vm.shippingLoading">
+        {{ vm.shippingLoading ? 'Tracking...' : 'Track Shipment' }}
+      </button>
+      <pre class="pre-json" style="margin-top:12px;" ng-if="vm.shippingResult">{{ vm.prettyJson(vm.shippingResult) }}</pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h3>Global FX Feed</h3></div>
+    <div class="card-body">
+      <p class="cell-sub" style="margin-top:0;">Base currency: USD. Cached in-memory for 5 minutes.</p>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn btn-secondary" style="flex:1;" ng-click="vm.fetchRates(false)" ng-disabled="vm.fxLoading">Get Rates</button>
+        <button type="button" class="btn btn-primary" style="flex:1;" ng-click="vm.fetchRates(true)" ng-disabled="vm.fxLoading">Force Refresh</button>
+      </div>
+      <pre class="pre-json" style="margin-top:12px;" ng-if="vm.fxResult">{{ vm.prettyJson(vm.fxResult) }}</pre>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3>Integration Call Audit Log</h3>
+    <span class="cell-sub">{{ vm.logsStats.total }} total &bull; {{ vm.logsStats.active }} succeeded</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Provider</th>
+          <th>Operation</th>
+          <th>Reference</th>
+          <th>HTTP</th>
+          <th>Latency</th>
+          <th>Status</th>
+          <th>Timestamp</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr ng-if="vm.logsLoading"><td colspan="7" class="empty-state">Loading audit log...</td></tr>
+        <tr ng-if="!vm.logsLoading && vm.logs.length === 0"><td colspan="7" class="empty-state">No integration calls recorded yet.</td></tr>
+        <tr ng-if="!vm.logsLoading" ng-repeat="log in vm.logs">
+          <td><strong>{{ log.provider }}</strong></td>
+          <td><span class="code-pill">{{ log.operation }}</span></td>
+          <td>{{ log.referenceCode || '—' }}</td>
+          <td>{{ log.statusCode }}</td>
+          <td>{{ log.latencyMs }} ms</td>
+          <td><span class="badge" ng-class="log.status | badgeClass">{{ log.status }}</span></td>
+          <td class="cell-sub">{{ log.createdAt | date:'medium' }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

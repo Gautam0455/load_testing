@@ -1,5 +1,5 @@
 -- ============================================================================
--- CoreOps Business Management Suite - SQL Server Database Schema
+-- Webosphere Business Operations Suite - SQL Server Database Schema
 -- Compatible with SQL Server 2016+ / SQL Server Express
 -- Run this file in SQL Server Management Studio (SSMS).
 -- ============================================================================
@@ -263,5 +263,84 @@ BEGIN
     CREATE INDEX idx_tickets_customer ON dbo.tickets (customer_id);
     CREATE INDEX idx_tickets_employee ON dbo.tickets (employee_id);
     CREATE INDEX idx_tickets_status ON dbo.tickets (status);
+END
+GO
+
+-- ----------------------------------------------------------------------------
+-- 11. User Sessions (Dynamic Token & Cookie Session Tracking / Logout)
+-- ----------------------------------------------------------------------------
+IF OBJECT_ID(N'dbo.user_sessions', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.user_sessions (
+        id          INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        jti         NVARCHAR(64)  NOT NULL,
+        user_id     INT           NOT NULL,
+        auth_method NVARCHAR(30)  NOT NULL CONSTRAINT DF_user_sessions_method DEFAULT N'Bearer+Cookie',
+        ip_address  NVARCHAR(64)  NULL,
+        user_agent  NVARCHAR(300) NULL,
+        issued_at   DATETIME2     NOT NULL CONSTRAINT DF_user_sessions_issued_at DEFAULT SYSUTCDATETIME(),
+        expires_at  DATETIME2     NOT NULL,
+        revoked_at  DATETIME2     NULL,
+        is_active   BIT           NOT NULL CONSTRAINT DF_user_sessions_active DEFAULT 1,
+        CONSTRAINT uq_user_sessions_jti UNIQUE (jti),
+        CONSTRAINT fk_user_sessions_user
+            FOREIGN KEY (user_id) REFERENCES dbo.users (id)
+            ON DELETE CASCADE
+    );
+    CREATE INDEX idx_user_sessions_user_active ON dbo.user_sessions (user_id, is_active);
+    CREATE INDEX idx_user_sessions_expires ON dbo.user_sessions (expires_at);
+END
+GO
+
+-- ----------------------------------------------------------------------------
+-- 12. Documents (File Upload / Download Metadata)
+-- ----------------------------------------------------------------------------
+IF OBJECT_ID(N'dbo.documents', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.documents (
+        id            INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        original_name NVARCHAR(255) NOT NULL,
+        stored_name   NVARCHAR(255) NOT NULL,
+        content_type  NVARCHAR(120) NOT NULL,
+        file_size     BIGINT        NOT NULL CONSTRAINT DF_documents_size DEFAULT 0,
+        category      NVARCHAR(50)  NOT NULL CONSTRAINT DF_documents_category DEFAULT N'General',
+        entity_type   NVARCHAR(40)  NULL,
+        entity_id     INT           NULL,
+        description   NVARCHAR(500) NULL,
+        uploaded_by   INT           NULL,
+        created_at    DATETIME2     NOT NULL CONSTRAINT DF_documents_created_at DEFAULT SYSUTCDATETIME(),
+        CONSTRAINT uq_documents_stored_name UNIQUE (stored_name),
+        CONSTRAINT fk_documents_user
+            FOREIGN KEY (uploaded_by) REFERENCES dbo.users (id)
+            ON DELETE SET NULL
+    );
+    CREATE INDEX idx_documents_category ON dbo.documents (category);
+    CREATE INDEX idx_documents_entity ON dbo.documents (entity_type, entity_id);
+END
+GO
+
+-- ----------------------------------------------------------------------------
+-- 13. Integration Logs (Mock Third-Party API Calls)
+-- ----------------------------------------------------------------------------
+IF OBJECT_ID(N'dbo.integration_logs', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.integration_logs (
+        id               INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        provider         NVARCHAR(80)  NOT NULL,
+        operation        NVARCHAR(80)  NOT NULL,
+        reference_code   NVARCHAR(80)  NULL,
+        request_payload  NVARCHAR(MAX) NULL,
+        response_payload NVARCHAR(MAX) NULL,
+        status_code      INT           NOT NULL CONSTRAINT DF_integration_logs_code DEFAULT 200,
+        latency_ms       INT           NOT NULL CONSTRAINT DF_integration_logs_latency DEFAULT 0,
+        status           NVARCHAR(20)  NOT NULL CONSTRAINT DF_integration_logs_status DEFAULT N'Success',
+        created_by       INT           NULL,
+        created_at       DATETIME2     NOT NULL CONSTRAINT DF_integration_logs_created_at DEFAULT SYSUTCDATETIME(),
+        CONSTRAINT fk_integration_logs_user
+            FOREIGN KEY (created_by) REFERENCES dbo.users (id)
+            ON DELETE SET NULL
+    );
+    CREATE INDEX idx_integration_logs_provider ON dbo.integration_logs (provider);
+    CREATE INDEX idx_integration_logs_created_at ON dbo.integration_logs (created_at);
 END
 GO

@@ -1,0 +1,168 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Webosphere Dashboard</h1>
+    <p class="page-subtitle">Real-time operational metrics, revenue pipeline, inventory health, and recent activity.</p>
+  </div>
+  <div class="header-actions">
+    <button type="button" class="btn btn-secondary" ng-click="vm.load()" ng-disabled="vm.loading">Refresh</button>
+    <a class="btn btn-primary" href="#/reports">Open Reports</a>
+  </div>
+</div>
+
+<div class="alert alert-danger" ng-if="vm.error">{{ vm.error }}</div>
+<div class="card empty-state" ng-if="vm.loading && !vm.data">Loading dashboard analytics...</div>
+
+<div ng-if="vm.data">
+  <div class="stats-grid">
+    <div class="stat-card tone-primary">
+      <div class="stat-label">Active Revenue</div>
+      <div class="stat-value">{{ vm.data.kpis.totalRevenue | currency:'$':0 }}</div>
+      <div class="stat-meta">{{ vm.data.kpis.totalOrders }} total orders ({{ vm.data.kpis.pipelineOrders }} in pipeline)</div>
+    </div>
+    <div class="stat-card tone-success">
+      <div class="stat-label">Paid Invoices</div>
+      <div class="stat-value">{{ vm.data.kpis.paidInvoiceTotal | currency:'$':0 }}</div>
+      <div class="stat-meta">{{ vm.data.kpis.outstandingInvoiceTotal | currency:'$':0 }} outstanding &bull; {{ vm.data.kpis.overdueInvoices }} overdue</div>
+    </div>
+    <div class="stat-card tone-warning">
+      <div class="stat-label">Inventory Value</div>
+      <div class="stat-value">{{ vm.data.kpis.inventoryValue | currency:'$':0 }}</div>
+      <div class="stat-meta">{{ vm.data.kpis.totalProducts }} SKUs &bull; {{ vm.data.kpis.lowStockProducts }} reorder alerts</div>
+    </div>
+    <div class="stat-card tone-danger">
+      <div class="stat-label">Open Support Tickets</div>
+      <div class="stat-value">{{ vm.data.kpis.openTickets }}</div>
+      <div class="stat-meta">{{ vm.data.kpis.highPriorityTickets }} high priority</div>
+    </div>
+    <div class="stat-card tone-info">
+      <div class="stat-label">Organization</div>
+      <div class="stat-value">{{ vm.data.kpis.totalEmployees }}</div>
+      <div class="stat-meta">{{ vm.data.kpis.totalDepartments }} depts &bull; {{ vm.data.kpis.totalCustomers }} customers</div>
+    </div>
+    <div class="stat-card tone-primary">
+      <div class="stat-label">Platform Activity</div>
+      <div class="stat-value">{{ vm.data.kpis.activeSessions }}</div>
+      <div class="stat-meta">active sessions &bull; {{ vm.data.kpis.totalDocuments }} docs &bull; {{ vm.data.kpis.totalIntegrationCalls }} API calls</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><h3>Orders by Status</h3></div>
+      <div class="card-body">
+        <div class="bar-list">
+          <div class="bar-row" ng-repeat="pt in vm.data.ordersByStatus">
+            <div class="bar-row-top">
+              <span><span class="badge" ng-class="pt.label | badgeClass">{{ pt.label }}</span> ({{ pt.count }})</span>
+              <strong>{{ pt.amount | currency:'$':0 }}</strong>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" ng-style="{ width: vm.barWidth(pt.amount, vm.data.ordersByStatus, 'amount') }"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h3>Invoices by Status</h3></div>
+      <div class="card-body">
+        <div class="bar-list">
+          <div class="bar-row" ng-repeat="pt in vm.data.invoicesByStatus">
+            <div class="bar-row-top">
+              <span><span class="badge" ng-class="pt.label | badgeClass">{{ pt.label }}</span> ({{ pt.count }})</span>
+              <strong>{{ pt.amount | currency:'$':0 }}</strong>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill success" ng-style="{ width: vm.barWidth(pt.amount, vm.data.invoicesByStatus, 'amount') }"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><h3>Department Budgets vs Payroll</h3></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Dept</th>
+              <th>Employees</th>
+              <th>Budget</th>
+              <th>Payroll</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr ng-repeat="d in vm.data.departmentBudgets">
+              <td><span class="code-pill">{{ d.departmentCode }}</span> {{ d.departmentName }}</td>
+              <td>{{ d.employeeCount }}</td>
+              <td>{{ d.budget | currency:'$':0 }}</td>
+              <td>{{ d.payrollTotal | currency:'$':0 }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h3>Top Customers</h3></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Customer</th>
+              <th>Segment</th>
+              <th>Orders</th>
+              <th>Total Spent</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr ng-repeat="c in vm.data.topCustomers">
+              <td>
+                <div class="cell-primary">{{ c.customerName }}</div>
+                <div class="cell-sub">{{ c.company }}</div>
+              </td>
+              <td><span class="badge" ng-class="c.segment | badgeClass">{{ c.segment }}</span></td>
+              <td>{{ c.orderCount }}</td>
+              <td><strong>{{ c.totalSpent | currency:'$':0 }}</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3>Recent Activity</h3>
+      <span class="cell-sub">Updated {{ vm.data.generatedAt | date:'mediumTime' }}</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Type</th>
+            <th>Reference</th>
+            <th>Details</th>
+            <th>Status</th>
+            <th>Amount</th>
+            <th>Timestamp</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr ng-repeat="a in vm.data.recentActivity">
+            <td><strong>{{ a.type }}</strong></td>
+            <td><span class="code-pill">{{ a.reference }}</span></td>
+            <td>{{ a.title }}</td>
+            <td><span class="badge" ng-class="a.status | badgeClass">{{ a.status }}</span></td>
+            <td>{{ a.amount != null ? (a.amount | currency:'$':2) : '—' }}</td>
+            <td class="cell-sub">{{ a.createdAt | date:'medium' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

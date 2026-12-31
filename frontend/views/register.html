@@ -1,0 +1,46 @@
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <div class="brand-logo">W</div>
+      <div>
+        <div style="font-size:18px;font-weight:800;color:var(--text);">Webosphere</div>
+        <div style="font-size:12px;color:var(--text-muted);">Enterprise Operations Suite &bull; .NET 4.8</div>
+      </div>
+    </div>
+
+    <h1 class="auth-title">Create your account</h1>
+    <p class="auth-sub">Register a Staff account to access the Webosphere workspace.</p>
+
+    <div class="alert alert-danger" ng-if="vm.error">{{ vm.error }}</div>
+
+    <form ng-submit="vm.submit()" novalidate>
+      <div class="form-group" style="margin-bottom:12px;">
+        <label class="form-label">Full Name <span class="req">*</span></label>
+        <input type="text" class="form-control" ng-model="vm.form.fullName" placeholder="Aarav Mehta" required>
+      </div>
+
+      <div class="form-group" style="margin-bottom:12px;">
+        <label class="form-label">Email Address <span class="req">*</span></label>
+        <input type="email" class="form-control" ng-model="vm.form.email" placeholder="you@webosphere.local" required>
+      </div>
+
+      <div class="form-group" style="margin-bottom:12px;">
+        <label class="form-label">Phone Number</label>
+        <input type="text" class="form-control" ng-model="vm.form.phone" placeholder="+91-9820010099">
+      </div>
+
+      <div class="form-group" style="margin-bottom:18px;">
+        <label class="form-label">Password <span class="req">*</span></label>
+        <input type="password" class="form-control" ng-model="vm.form.password" placeholder="Minimum 6 characters" required>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%;height:42px;" ng-disabled="vm.loading">
+        {{ vm.loading ? 'Creating account...' : 'Create Account' }}
+      </button>
+    </form>
+
+    <div class="auth-footer">
+      Already have an account? <a href="#/login">Sign in</a>
+    </div>
+  </div>
+</div>

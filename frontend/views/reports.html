@@ -1,0 +1,87 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Reports &amp; Exports</h1>
+    <p class="page-subtitle">Generate operational, financial, inventory, SLA, and payroll reports with CSV or JSON export.</p>
+  </div>
+  <div class="header-actions">
+    <button type="button" class="btn btn-secondary" ng-click="vm.exportAs('json')" ng-disabled="vm.exporting || !vm.report">Export JSON</button>
+    <button type="button" class="btn btn-primary" ng-click="vm.exportAs('csv')" ng-disabled="vm.exporting || !vm.report">Export CSV</button>
+  </div>
+</div>
+
+<div class="tabs">
+  <button type="button" class="tab-btn" ng-repeat="t in vm.tabs"
+          ng-class="{ active: vm.activeType === t.key }" ng-click="vm.selectTab(t.key)">
+    {{ t.label }}
+  </button>
+</div>
+
+<div class="card" style="margin-bottom:18px;">
+  <div class="card-body" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
+    <div class="form-group" ng-if="vm.activeType === 'sales'">
+      <label class="form-label">From Date</label>
+      <input type="date" class="form-control" ng-model="vm.filters.fromDate">
+    </div>
+    <div class="form-group" ng-if="vm.activeType === 'sales'">
+      <label class="form-label">To Date</label>
+      <input type="date" class="form-control" ng-model="vm.filters.toDate">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Status</label>
+      <select class="form-control" style="min-width:160px;" ng-model="vm.filters.status">
+        <option value="">All Statuses</option>
+        <option ng-repeat="s in vm.statusOptionsMap[vm.activeType]" value="{{ s }}">{{ s }}</option>
+      </select>
+    </div>
+    <div class="form-group" ng-if="vm.activeType === 'tickets'">
+      <label class="form-label">Priority</label>
+      <select class="form-control" style="min-width:140px;" ng-model="vm.filters.priority">
+        <option value="">All Priorities</option>
+        <option value="High">High</option>
+        <option value="Medium">Medium</option>
+        <option value="Low">Low</option>
+      </select>
+    </div>
+    <button type="button" class="btn btn-primary" ng-click="vm.load()" ng-disabled="vm.loading">Run Report</button>
+  </div>
+</div>
+
+<div class="alert alert-danger" ng-if="vm.error">{{ vm.error }}</div>
+
+<div ng-if="vm.report">
+  <div class="stats-grid">
+    <div class="stat-card tone-primary" ng-repeat="k in vm.summaryKeys()">
+      <div class="stat-label">{{ vm.formatLabel(k) }}</div>
+      <div class="stat-value">{{ vm.report.summary[k] }}</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3>{{ vm.report.title }} ({{ vm.report.rows.length }} rows)</h3>
+      <span class="cell-sub">Generated {{ vm.report.generatedAt | date:'medium' }}</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th ng-repeat="col in vm.report.columns">{{ vm.formatLabel(col) }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr ng-if="vm.loading"><td colspan="{{ vm.report.columns.length }}" class="empty-state">Generating report...</td></tr>
+          <tr ng-if="!vm.loading && vm.report.rows.length === 0"><td colspan="{{ vm.report.columns.length }}" class="empty-state">No rows match the selected filters.</td></tr>
+          <tr ng-if="!vm.loading" ng-repeat="row in vm.report.rows">
+            <td ng-repeat="col in vm.report.columns">
+              <span ng-if="col === 'status' || col === 'paymentStatus' || col === 'priority' || col === 'stockHealth'"
+                    class="badge" ng-class="row[col] | badgeClass">{{ row[col] }}</span>
+              <span ng-if="col !== 'status' && col !== 'paymentStatus' && col !== 'priority' && col !== 'stockHealth'">
+                {{ row[col] }}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

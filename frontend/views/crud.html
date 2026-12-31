@@ -1,0 +1,171 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ vm.cfg.title }}</h1>
+    <p class="page-subtitle">{{ vm.cfg.subtitle }}</p>
+  </div>
+  <div class="header-actions">
+    <button type="button" class="btn btn-secondary" ng-click="vm.load()">Refresh</button>
+    <button type="button" class="btn btn-primary" ng-click="vm.openCreate()">+ Add {{ vm.cfg.singular }}</button>
+  </div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card" ng-repeat="s in vm.cfg.stats" ng-class="'tone-' + s.tone">
+    <div class="stat-label">{{ s.label }}</div>
+    <div class="stat-value">{{ vm.stats[s.key] || 0 }}</div>
+  </div>
+</div>
+
+<div class="alert alert-danger" ng-if="vm.error">{{ vm.error }}</div>
+
+<div class="card">
+  <div class="toolbar">
+    <div class="toolbar-left">
+      <input type="text" class="form-control search-input" ng-model="vm.search"
+             ng-change="vm.onSearchChange()" placeholder="{{ vm.cfg.searchPlaceholder }}">
+      <select class="form-control" style="width:180px;" ng-model="vm.statusFilter" ng-change="vm.applyFilter()">
+        <option value="">All Statuses</option>
+        <option ng-repeat="st in vm.cfg.statusOptions" value="{{ st }}">{{ st }}</option>
+      </select>
+    </div>
+    <span class="cell-sub">{{ vm.totalCount }} record(s)</span>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th ng-repeat="col in vm.cfg.columns">{{ col.label }}</th>
+          <th style="width:120px;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr ng-if="vm.loading">
+          <td colspan="{{ vm.cfg.columns.length + 1 }}" class="empty-state">Loading {{ vm.cfg.title | lowercase }}...</td>
+        </tr>
+        <tr ng-if="!vm.loading && vm.items.length === 0">
+          <td colspan="{{ vm.cfg.columns.length + 1 }}" class="empty-state">No {{ vm.cfg.title | lowercase }} matched your search.</td>
+        </tr>
+        <tr ng-if="!vm.loading" ng-repeat="item in vm.items">
+          <td ng-repeat="col in vm.cfg.columns">
+            <span ng-if="col.type === 'code'" class="code-pill">{{ item[col.key] }}</span>
+            <span ng-if="col.type === 'badge'" class="badge" ng-class="item[col.key] | badgeClass">{{ item[col.key] }}</span>
+            <span ng-if="col.type === 'currency'">{{ item[col.key] | currency:'$':2 }}</span>
+            <span ng-if="col.type === 'datetime'" class="cell-sub">{{ item[col.key] | date:'medium' }}</span>
+            <span ng-if="col.type === 'date'">{{ item[col.key] }}</span>
+            <div ng-if="!col.type">
+              <div class="cell-primary">{{ item[col.key] || '—' }}</div>
+              <div class="cell-sub" ng-if="col.subKey && item[col.subKey]">{{ item[col.subKey] }}</div>
+            </div>
+          </td>
+          <td>
+            <div class="actions-cell">
+              <button type="button" class="btn-icon view" title="View" ng-click="vm.openView(item)">&#128065;</button>
+              <button type="button" class="btn-icon" title="Edit" ng-click="vm.openEdit(item)">&#9998;</button>
+              <button type="button" class="btn-icon danger" title="Delete" ng-click="vm.openDelete(item)">&#128465;</button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="pagination">
+    <span>Page {{ vm.page }} of {{ vm.totalPages() }} ({{ vm.totalCount }} total)</span>
+    <div class="pagination-btns">
+      <button type="button" class="btn btn-secondary btn-sm" ng-click="vm.prevPage()" ng-disabled="vm.page <= 1">Previous</button>
+      <button type="button" class="btn btn-secondary btn-sm" ng-click="vm.nextPage()" ng-disabled="vm.page >= vm.totalPages()">Next</button>
+    </div>
+  </div>
+</div>
+
+<!-- Create / Edit Modal -->
+<div class="modal-backdrop" ng-if="vm.modalMode === 'create' || vm.modalMode === 'edit'">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3>{{ vm.modalMode === 'create' ? 'Add ' + vm.cfg.singular : 'Edit ' + vm.cfg.singular }}</h3>
+      <button type="button" class="btn-icon" ng-click="vm.closeModal()">&#10005;</button>
+    </div>
+    <form ng-submit="vm.save()">
+      <div class="modal-body">
+        <div class="alert alert-danger" ng-if="vm.modalError">{{ vm.modalError }}</div>
+        <div class="form-grid">
+          <div class="form-group" ng-repeat="f in vm.cfg.fields" ng-class="{ 'col-span-2': f.colSpan === 2 }">
+            <label class="form-label">
+              {{ f.label }}
+              <span class="req" ng-if="f.required || (f.requiredOnCreate && vm.modalMode === 'create')">*</span>
+            </label>
+
+            <input ng-if="f.type === 'text' || f.type === 'email' || f.type === 'password' || f.type === 'number' || f.type === 'date'"
+                   type="{{ f.type }}" step="any" class="form-control"
+                   ng-model="vm.form[f.key]" placeholder="{{ f.placeholder || '' }}"
+                   ng-required="f.required || (f.requiredOnCreate && vm.modalMode === 'create')">
+
+            <textarea ng-if="f.type === 'textarea'" class="form-control"
+                      ng-model="vm.form[f.key]" placeholder="{{ f.placeholder || '' }}"></textarea>
+
+            <select ng-if="f.type === 'select'" class="form-control" ng-model="vm.form[f.key]" ng-required="f.required">
+              <option ng-repeat="opt in f.options" value="{{ opt }}">{{ opt }}</option>
+            </select>
+
+            <select ng-if="f.type === 'lookup'" class="form-control" ng-model="vm.form[f.key]"
+                    ng-options="opt.id as (opt.label + (opt.extra ? ' (' + opt.extra + ')' : '')) for opt in vm.lookups[f.lookupEndpoint]"
+                    ng-required="f.required">
+              <option value="">-- Select {{ f.label }} --</option>
+            </select>
+
+            <span class="form-hint" ng-if="f.hint">{{ f.hint }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" ng-click="vm.closeModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary" ng-disabled="vm.saving">
+          {{ vm.saving ? 'Saving...' : 'Save ' + vm.cfg.singular }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- View Modal -->
+<div class="modal-backdrop" ng-if="vm.modalMode === 'view'">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3>{{ vm.cfg.singular }} Details</h3>
+      <button type="button" class="btn-icon" ng-click="vm.closeModal()">&#10005;</button>
+    </div>
+    <div class="modal-body">
+      <div class="detail-grid">
+        <div ng-repeat="k in vm.displayDetailKeys(vm.selected)">
+          <div class="detail-label">{{ vm.formatLabel(k) }}</div>
+          <div class="detail-val">{{ vm.selected[k] !== null && vm.selected[k] !== '' ? vm.selected[k] : '—' }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" ng-click="vm.closeModal()">Close</button>
+      <button type="button" class="btn btn-primary" ng-click="vm.openEdit(vm.selected)">Edit</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal-backdrop" ng-if="vm.modalMode === 'delete'">
+  <div class="modal-card modal-sm">
+    <div class="modal-header">
+      <h3>Delete {{ vm.cfg.singular }}</h3>
+      <button type="button" class="btn-icon" ng-click="vm.closeModal()">&#10005;</button>
+    </div>
+    <div class="modal-body">
+      <div class="alert alert-danger" ng-if="vm.modalError">{{ vm.modalError }}</div>
+      <p style="margin:0;">Are you sure you want to permanently delete this {{ vm.cfg.singular | lowercase }} record (#{{ vm.selected.id }})?</p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" ng-click="vm.closeModal()">Cancel</button>
+      <button type="button" class="btn btn-danger" ng-click="vm.confirmDelete()" ng-disabled="vm.saving">
+        {{ vm.saving ? 'Deleting...' : 'Delete' }}
+      </button>
+    </div>
+  </div>
+</div>

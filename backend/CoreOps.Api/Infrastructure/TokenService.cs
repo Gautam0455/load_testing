@@ -11,6 +11,9 @@ namespace CoreOps.Api.Infrastructure
         [JsonProperty("sub")]
         public int UserId { get; set; }
 
+        [JsonProperty("jti")]
+        public string Jti { get; set; }
+
         [JsonProperty("email")]
         public string Email { get; set; }
 
@@ -36,7 +39,7 @@ namespace CoreOps.Api.Infrastructure
             ConfigurationManager.AppSettings["JwtSecret"] ?? "CoreOps_Dev_SuperSecret_Key_2026_Change_In_Production!";
 
         private static string Issuer =>
-            ConfigurationManager.AppSettings["JwtIssuer"] ?? "CoreOps.Api";
+            ConfigurationManager.AppSettings["JwtIssuer"] ?? "Webosphere.Api";
 
         private static int ExpiryMinutes
         {
@@ -48,15 +51,17 @@ namespace CoreOps.Api.Infrastructure
             }
         }
 
-        public static (string Token, DateTime ExpiresAtUtc) GenerateToken(int userId, string email, string fullName, string role)
+        public static (string Token, string Jti, DateTime ExpiresAtUtc) GenerateToken(int userId, string email, string fullName, string role)
         {
             var now = DateTime.UtcNow;
             var expires = now.AddMinutes(ExpiryMinutes);
+            var jti = Guid.NewGuid().ToString("N");
 
             var headerJson = JsonConvert.SerializeObject(new { alg = "HS256", typ = "JWT" });
             var payload = new TokenPayload
             {
                 UserId = userId,
+                Jti = jti,
                 Email = email,
                 FullName = fullName,
                 Role = role,
@@ -71,7 +76,7 @@ namespace CoreOps.Api.Infrastructure
             var unsignedToken = $"{headerEncoded}.{payloadEncoded}";
             var signature = ComputeSignature(unsignedToken);
 
-            return ($"{unsignedToken}.{signature}", expires);
+            return ($"{unsignedToken}.{signature}", jti, expires);
         }
 
         public static TokenPayload ValidateToken(string token)

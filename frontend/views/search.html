@@ -1,0 +1,56 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Global Search</h1>
+    <p class="page-subtitle">Search across all 10 business modules and uploaded documents in one query.</p>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:18px;">
+  <div class="card-body">
+    <form ng-submit="vm.execute()" style="display:flex;gap:12px;flex-wrap:wrap;">
+      <input type="text" class="form-control" style="flex:1;min-width:240px;"
+             ng-model="vm.query" placeholder="Search orders, invoices, customers, SKUs, tickets, users...">
+      <select class="form-control" style="width:200px;" ng-model="vm.module">
+        <option ng-repeat="m in vm.modules" value="{{ m.key }}">{{ m.label }}</option>
+      </select>
+      <button type="submit" class="btn btn-primary" ng-disabled="vm.loading">
+        {{ vm.loading ? 'Searching...' : 'Search' }}
+      </button>
+    </form>
+  </div>
+</div>
+
+<div class="alert alert-danger" ng-if="vm.error">{{ vm.error }}</div>
+
+<div ng-if="vm.result">
+  <div style="margin-bottom:14px;font-size:13.5px;color:var(--text-secondary);">
+    Found <strong>{{ vm.result.totalMatches }}</strong> match(es) for "<strong>{{ vm.result.query }}</strong>".
+  </div>
+
+  <div class="card empty-state" ng-if="vm.result.groups.length === 0">
+    No matching records found across the selected modules.
+  </div>
+
+  <div class="card" ng-repeat="g in vm.result.groups" style="margin-bottom:16px;">
+    <div class="card-header">
+      <h3>{{ g.label }} ({{ g.count }})</h3>
+      <a class="btn btn-secondary btn-sm" ng-click="vm.openRoute(g.route)">Open Module</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <tbody>
+          <tr ng-repeat="item in g.items" ng-click="vm.openRoute(item.route)" style="cursor:pointer;">
+            <td style="width:140px;"><span class="code-pill">{{ item.code }}</span></td>
+            <td>
+              <div class="cell-primary">{{ item.title }}</div>
+              <div class="cell-sub">{{ item.subtitle }}</div>
+            </td>
+            <td style="width:130px;text-align:right;">
+              <span class="badge" ng-class="item.status | badgeClass">{{ item.status }}</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

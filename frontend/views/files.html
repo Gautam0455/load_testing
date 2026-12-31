@@ -1,0 +1,138 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Documents &amp; Files</h1>
+    <p class="page-subtitle">Upload, catalog, download, and manage enterprise documents stored on the server with SQL Server metadata.</p>
+  </div>
+  <div class="header-actions">
+    <button type="button" class="btn btn-secondary" ng-click="vm.load()">Refresh</button>
+    <button type="button" class="btn btn-primary" ng-click="vm.openUpload()">+ Upload File</button>
+  </div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card tone-primary">
+    <div class="stat-label">Total Documents</div>
+    <div class="stat-value">{{ vm.stats.total }}</div>
+  </div>
+  <div class="stat-card tone-info">
+    <div class="stat-label">Categories Used</div>
+    <div class="stat-value">{{ vm.stats.active }}</div>
+  </div>
+  <div class="stat-card tone-success">
+    <div class="stat-label">Total Storage</div>
+    <div class="stat-value">{{ vm.stats.highlight }} KB</div>
+  </div>
+</div>
+
+<div class="alert alert-danger" ng-if="vm.error">{{ vm.error }}</div>
+
+<div class="card">
+  <div class="toolbar">
+    <div class="toolbar-left">
+      <input type="text" class="form-control search-input" ng-model="vm.search"
+             ng-change="vm.page = 1; vm.load()" placeholder="Search documents by filename or description...">
+      <select class="form-control" style="width:180px;" ng-model="vm.categoryFilter" ng-change="vm.page = 1; vm.load()">
+        <option value="">All Categories</option>
+        <option ng-repeat="c in vm.categories" value="{{ c }}">{{ c }}</option>
+      </select>
+    </div>
+    <span class="cell-sub">{{ vm.totalCount }} file(s)</span>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>File Name</th>
+          <th>Category</th>
+          <th>Linked Entity</th>
+          <th>Size</th>
+          <th>Uploaded By</th>
+          <th>Uploaded At</th>
+          <th style="width:120px;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr ng-if="vm.loading"><td colspan="7" class="empty-state">Loading documents...</td></tr>
+        <tr ng-if="!vm.loading && vm.items.length === 0"><td colspan="7" class="empty-state">No documents uploaded yet. Click "Upload File" to add one.</td></tr>
+        <tr ng-if="!vm.loading" ng-repeat="doc in vm.items">
+          <td>
+            <div class="cell-primary">{{ doc.originalName }}</div>
+            <div class="cell-sub">{{ doc.description || doc.contentType }}</div>
+          </td>
+          <td><span class="badge badge-info">{{ doc.category }}</span></td>
+          <td>{{ doc.entityType ? (doc.entityType + (doc.entityId ? ' #' + doc.entityId : '')) : '—' }}</td>
+          <td>{{ doc.fileSize | formatBytes }}</td>
+          <td>{{ doc.uploadedByName || '—' }}</td>
+          <td class="cell-sub">{{ doc.createdAt | date:'medium' }}</td>
+          <td>
+            <div class="actions-cell">
+              <button type="button" class="btn-icon view" title="Download" ng-click="vm.download(doc)">&#8595;</button>
+              <button type="button" class="btn-icon danger" title="Delete" ng-click="vm.remove(doc)">&#128465;</button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="pagination">
+    <span>Page {{ vm.page }} of {{ vm.totalPages() }}</span>
+    <div class="pagination-btns">
+      <button type="button" class="btn btn-secondary btn-sm" ng-click="vm.page = vm.page - 1; vm.load()" ng-disabled="vm.page <= 1">Previous</button>
+      <button type="button" class="btn btn-secondary btn-sm" ng-click="vm.page = vm.page + 1; vm.load()" ng-disabled="vm.page >= vm.totalPages()">Next</button>
+    </div>
+  </div>
+</div>
+
+<!-- Upload Modal -->
+<div class="modal-backdrop" ng-if="vm.showUploadModal">
+  <div class="modal-card modal-sm">
+    <div class="modal-header">
+      <h3>Upload Document</h3>
+      <button type="button" class="btn-icon" ng-click="vm.showUploadModal = false">&#10005;</button>
+    </div>
+    <form ng-submit="vm.submitUpload()">
+      <div class="modal-body">
+        <div class="form-group" style="margin-bottom:12px;">
+          <label class="form-label">Select File <span class="req">*</span></label>
+          <input id="fileUploadInput" type="file" class="form-control" style="padding-top:7px;" file-model="vm.uploadForm.file" required>
+          <span class="form-hint">Max 10 MB. Allowed: PDF, Office, CSV, JSON, XML, TXT, Images, ZIP.</span>
+        </div>
+        <div class="form-group" style="margin-bottom:12px;">
+          <label class="form-label">Category</label>
+          <select class="form-control" ng-model="vm.uploadForm.category">
+            <option ng-repeat="c in vm.categories" value="{{ c }}">{{ c }}</option>
+          </select>
+        </div>
+        <div class="form-grid" style="margin-bottom:12px;">
+          <div class="form-group">
+            <label class="form-label">Entity Type (optional)</label>
+            <select class="form-control" ng-model="vm.uploadForm.entityType">
+              <option value="">None</option>
+              <option value="Order">Order</option>
+              <option value="Invoice">Invoice</option>
+              <option value="Customer">Customer</option>
+              <option value="Ticket">Ticket</option>
+              <option value="Product">Product</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Entity ID</label>
+            <input type="number" class="form-control" ng-model="vm.uploadForm.entityId" placeholder="e.g. 1">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea class="form-control" ng-model="vm.uploadForm.description" placeholder="Optional document notes..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" ng-click="vm.showUploadModal = false">Cancel</button>
+        <button type="submit" class="btn btn-primary" ng-disabled="vm.uploading">
+          {{ vm.uploading ? 'Uploading...' : 'Upload' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

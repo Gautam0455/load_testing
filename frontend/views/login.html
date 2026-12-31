@@ -1,0 +1,41 @@
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <div class="brand-logo">W</div>
+      <div>
+        <div style="font-size:18px;font-weight:800;color:var(--text);">Webosphere</div>
+        <div style="font-size:12px;color:var(--text-muted);">Enterprise Operations Suite &bull; .NET 4.8</div>
+      </div>
+    </div>
+
+    <h1 class="auth-title">Sign in to your account</h1>
+    <p class="auth-sub">Authenticated via JWT Bearer token &amp; HttpOnly session cookie.</p>
+
+    <div class="alert alert-danger" ng-if="vm.error">{{ vm.error }}</div>
+
+    <form ng-submit="vm.submit()" novalidate>
+      <div class="form-group" style="margin-bottom:14px;">
+        <label class="form-label">Email Address <span class="req">*</span></label>
+        <input type="email" class="form-control" ng-model="vm.form.email" placeholder="admin@coreops.local" required>
+      </div>
+
+      <div class="form-group" style="margin-bottom:18px;">
+        <label class="form-label">Password <span class="req">*</span></label>
+        <input type="password" class="form-control" ng-model="vm.form.password" placeholder="••••••••" required>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%;height:42px;" ng-disabled="vm.loading">
+        {{ vm.loading ? 'Signing in...' : 'Sign In' }}
+      </button>
+    </form>
+
+    <div class="auth-demo">
+      <strong>Demo Credentials:</strong><br>
+      Email: <code>admin@coreops.local</code> &nbsp;|&nbsp; Password: <code>Admin@123</code>
+    </div>
+
+    <div class="auth-footer">
+      New to Webosphere? <a href="#/register">Create an account</a>
+    </div>
+  </div>
+</div>

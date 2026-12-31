@@ -1,5 +1,5 @@
 -- ============================================================================
--- CoreOps Business Management Suite - Sample Seed Data (SQL Server)
+-- Webosphere Business Operations Suite - Sample Seed Data (SQL Server)
 -- Run schema.sql first, then run seed.sql in SSMS.
 -- Default Admin Login: admin@coreops.local / Admin@123
 -- ============================================================================
@@ -289,4 +289,16 @@ IF NOT EXISTS (SELECT 1 FROM dbo.tickets WHERE ticket_code = N'TKT-4005')
 IF NOT EXISTS (SELECT 1 FROM dbo.tickets WHERE ticket_code = N'TKT-4006')
     INSERT INTO dbo.tickets (ticket_code, customer_id, employee_id, subject, category, priority, status, description)
     VALUES (N'TKT-4006', (SELECT id FROM dbo.customers WHERE email = N'gaurav@metrobuild.example'), (SELECT id FROM dbo.employees WHERE employee_code = N'EMP-106'), N'Reactivate suspended customer account', N'Account', N'Low', N'Closed', N'Confirmed contract renewal and account restored.');
+GO
+
+-- ----------------------------------------------------------------------------
+-- 11. Sample Integration Logs (Mock Third-Party API History)
+-- ----------------------------------------------------------------------------
+IF NOT EXISTS (SELECT 1 FROM dbo.integration_logs WHERE reference_code = N'INV-2026-5001' AND operation = N'payment-verify')
+    INSERT INTO dbo.integration_logs (provider, operation, reference_code, request_payload, response_payload, status_code, latency_ms, status, created_by)
+    VALUES (N'WebospherePay Gateway', N'payment-verify', N'INV-2026-5001', N'{"reference":"INV-2026-5001","amount":14850.00}', N'{"verified":true,"settlementStatus":"Settled","gatewayRef":"PG-SEED-5001"}', 200, 84, N'Success', (SELECT id FROM dbo.users WHERE email = N'admin@coreops.local'));
+
+IF NOT EXISTS (SELECT 1 FROM dbo.integration_logs WHERE reference_code = N'ORD-2026-1002' AND operation = N'shipping-track')
+    INSERT INTO dbo.integration_logs (provider, operation, reference_code, request_payload, response_payload, status_code, latency_ms, status, created_by)
+    VALUES (N'SwiftShip Express API', N'shipping-track', N'ORD-2026-1002', N'{"orderNumber":"ORD-2026-1002"}', N'{"carrier":"SwiftShip Express","trackingId":"SSX-1002-IN","checkpoint":"Mumbai Hub - In Transit"}', 200, 62, N'Success', (SELECT id FROM dbo.users WHERE email = N'admin@coreops.local'));
 GO

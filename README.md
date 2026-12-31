@@ -1,82 +1,70 @@
-# CoreOps — Angular + .NET Framework 4.7.2 Web Service + SQL Server
+# Webosphere — AngularJS + .NET Framework 4.8 Web API + IIS + SQL Server
 
-A full-stack business operations suite featuring **Login & Register authentication**, a **collapsible responsive sidebar menu**, and **10 complete CRUD modules** backed by a **.NET Framework 4.7.2 ASP.NET Web API 2** service and **SQL Server** database.
+A full-stack **Webosphere** business operations replica built with **AngularJS 1.8.3**, **ASP.NET Web API 2 on .NET Framework 4.8 (IIS)**, and **Microsoft SQL Server**.
+
+> **Scope note:** This repository contains **application/project code only** (no performance-testing scripts added).
 
 ## Tech Stack
 
-- **Frontend:** Angular 17 (Standalone Components, Signals, Reactive/Template Forms, HTTP Interceptor, Auth Guards)
-- **Backend:** ASP.NET Web API 2 on **.NET Framework 4.7.2** (Visual Studio 2022 / IIS Express)
-- **Authentication:** Custom pure-BCL HMAC-SHA256 JWT + PBKDF2-SHA256 salted password hashing
-- **Database:** SQL Server / SQL Server Express (`System.Data.SqlClient`, parameterized queries, foreign keys, indexes)
+- **Frontend:** AngularJS 1.8.3 (`ngRoute`, custom directives, HTTP auth interceptor, responsive sidebar & dashboard)
+- **Backend:** ASP.NET Web API 2 on **.NET Framework 4.8** (IIS / IIS Express)
+- **Authentication:** Dual **JWT Bearer token** + **HttpOnly session cookie** (`webosphere_session`) backed by `dbo.user_sessions` (supports Login, Logout, Active Sessions list, and Logout All)
+- **Database:** Microsoft SQL Server / SQL Server Express (`System.Data.SqlClient`, parameterized queries, foreign keys, indexes, database name `load_testing`)
 
 ## Project Structure
 
 ```text
-Load-testing/
+load_testing/
 ├── database/
-│   ├── schema.sql                # Creates load_testing and all 10 relational tables (T-SQL)
-│   └── seed.sql                  # Sample records for all 10 modules + demo users
+│   ├── schema.sql                # Creates load_testing + 10 core CRUD tables + user_sessions, documents, integration_logs
+│   └── seed.sql                  # Sample records for all modules + demo users + sample integration logs
 ├── backend/
 │   ├── CoreOps.Api.sln           # Visual Studio solution
 │   ├── NuGet.Config              # Package sources configuration
 │   └── CoreOps.Api/
-│       ├── CoreOps.Api.csproj    # .NET Framework 4.7.2 Web Application project
-│       ├── Web.config            # SQL Server connection string, JWT secret, CORS settings
+│       ├── CoreOps.Api.csproj    # .NET Framework 4.8 Web Application project
+│       ├── Web.config            # SQL Server connection string, JWT/cookie config, upload limits, CORS
 │       ├── App_Start/WebApiConfig.cs
-│       ├── Infrastructure/       # DbHelper, PasswordHasher, TokenService, JwtAuthAttribute, ApiExceptionFilter
-│       ├── Models/Entities.cs    # DTOs & validated request models
-│       └── Controllers/          # AuthController + 10 full CRUD controllers
+│       ├── Infrastructure/       # DbHelper, PasswordHasher, TokenService (with jti), SessionCookieHelper, JwtAuthAttribute, ApiExceptionFilter
+│       ├── Models/               # Entities.cs + WebosphereModels.cs
+│       └── Controllers/
+│           ├── AuthController.cs          # login, register, logout, logout-all, sessions, me
+│           ├── DashboardController.cs     # health, dashboard/summary (DB-heavy aggregations)
+│           ├── SearchController.cs        # global search across all 11 modules
+│           ├── ReportsController.cs       # sales, invoices, inventory, tickets, employees + CSV/JSON export
+│           ├── FilesController.cs         # upload, list, download, delete documents
+│           ├── IntegrationsController.cs  # mock payment-verify, shipping-track, exchange-rates (cached), logs
+│           └── ...                        # 10 full CRUD controllers (Users, Departments, Employees, Categories, Suppliers, Products, Customers, Orders, Invoices, Tickets)
 └── frontend/
-    ├── package.json
-    ├── angular.json
-    └── src/
-        ├── environments/environment.ts
-        ├── styles.css
-        └── app/
-            ├── layout/shell.component.ts          # Responsive sidebar menu (10 modules) & topbar
-            ├── shared/components/crud-page.component.ts
-            ├── config/pages.config.ts
-            └── pages/
-                ├── auth/login.component.ts        # Login page
-                ├── auth/register.component.ts     # Register page
-                ├── users/                         # 1. Users CRUD
-                ├── departments/                   # 2. Departments CRUD
-                ├── employees/                     # 3. Employees CRUD
-                ├── categories/                    # 4. Categories CRUD
-                ├── suppliers/                     # 5. Suppliers CRUD
-                ├── products/                      # 6. Products CRUD
-                ├── customers/                     # 7. Customers CRUD
-                ├── orders/                        # 8. Orders CRUD
-                ├── invoices/                      # 9. Invoices CRUD
-                └── tickets/                       # 10. Support Tickets CRUD
+    ├── index.html                # AngularJS 1.8.3 SPA entry point
+    ├── web.config                # IIS hosting configuration
+    ├── server.js                 # Zero-dependency Node dev server (port 4200)
+    ├── lib/                      # Local vendored angular.min.js & angular-route.min.js
+    ├── css/styles.css            # Webosphere UI theme
+    ├── js/
+    │   ├── config.js             # API URL + all 10 CRUD module schemas
+    │   ├── app.js                # Module, routes, authInterceptor, route guard, filters
+    │   ├── services/             # auth.service.js, api.service.js, toast.service.js
+    │   ├── directives/           # file-model.directive.js
+    │   └── controllers/          # shell, auth, dashboard, crud, search, reports, files, integrations, sessions
+    └── views/                    # HTML templates for every page
 ```
 
-## Included Pages (All with Full CRUD)
+## Included Features & Routes
 
-| # | Sidebar Menu Page | Route | API Endpoint | Key Relationships |
-|---|---|---|---|---|
-| — | **Login** | `/login` | `POST /api/auth/login` | Issues Bearer JWT |
-| — | **Register** | `/register` | `POST /api/auth/register` | Creates user & logs in |
-| 1 | **Users** | `/users` | `/api/users` | Login accounts & roles |
-| 2 | **Departments** | `/departments` | `/api/departments` | Divisions & budgets |
-| 3 | **Employees** | `/employees` | `/api/employees` | FK → Departments |
-| 4 | **Categories** | `/categories` | `/api/categories` | Product groupings |
-| 5 | **Suppliers** | `/suppliers` | `/api/suppliers` | Vendor directory & ratings |
-| 6 | **Products** | `/products` | `/api/products` | FK → Categories, Suppliers |
-| 7 | **Customers** | `/customers` | `/api/customers` | CRM client directory |
-| 8 | **Orders** | `/orders` | `/api/orders` | FK → Customers |
-| 9 | **Invoices** | `/invoices` | `/api/invoices` | FK → Orders, Customers |
-| 10 | **Support Tickets** | `/tickets` | `/api/tickets` | FK → Customers, Employees |
-
-Every CRUD page supports:
-- **Create** (validated modal form with dynamic foreign-key dropdowns)
-- **Read** (paginated table, live debounced search, status filter, KPI summary cards, details modal)
-- **Update** (edit modal prefilled with current values)
-- **Delete** (confirmation modal with friendly foreign-key constraint handling)
+| Section | Route | API Endpoint |
+|---|---|---|
+| **Login** | `#/login` | `POST /api/auth/login` (returns JWT + sets HttpOnly cookie) |
+| **Register** | `#/register` | `POST /api/auth/register` |
+| **Dashboard** | `#/dashboard` | `GET /api/dashboard/summary` |
+| **Global Search** | `#/search` | `GET /api/search?q=&module=&limit=` |
+| **Reports & Exports** | `#/reports` | `GET /api/reports/{sales\|invoices\|inventory\|tickets\|employees}` & `/export/{type}?format=csv\|json` |
+| **Documents & Files** | `#/files` | `GET /api/files`, `POST /api/files/upload`, `GET /api/files/{id}/download`, `DELETE /api/files/{id}` |
+| **Integrations (Mock)** | `#/integrations` | `POST /api/integrations/payment-verify`, `POST /api/integrations/shipping-track`, `GET /api/integrations/exchange-rates`, `GET /api/integrations/logs` |
+| **Active Sessions** | `#/sessions` | `GET /api/auth/sessions`, `POST /api/auth/logout`, `POST /api/auth/logout-all` |
+| **10 CRUD Modules** | `#/users`, `#/departments`, `#/employees`, `#/categories`, `#/suppliers`, `#/products`, `#/customers`, `#/orders`, `#/invoices`, `#/tickets` | Full CRUD + lookup + search + pagination |
 
 ## Demo Login Credentials
-
-After importing `database/seed.sql`:
 
 - **Email:** `admin@coreops.local`
 - **Password:** `Admin@123`
@@ -85,43 +73,28 @@ After importing `database/seed.sql`:
 
 ## Setup & Run Guide
 
-### 1. Import the SQL Server Database
+### 1. Run SQL Server Scripts
 
-Open **SQL Server Management Studio**, connect to `localhost\SQLEXPRESS`, then execute in order:
-
-1. `database/schema.sql`
-2. `database/seed.sql`
-
-Or using `sqlcmd`:
+Execute in order against `localhost\SQLEXPRESS`:
 
 ```powershell
 sqlcmd -S "localhost\SQLEXPRESS" -E -i database\schema.sql
 sqlcmd -S "localhost\SQLEXPRESS" -E -i database\seed.sql
 ```
 
-### 2. Configure & Run the .NET Framework 4.7.2 Web API
+*(Both scripts are idempotent and safe to re-run on an existing `load_testing` database.)*
 
-1. Open `backend/CoreOps.Api/Web.config` and confirm the `CoreOpsDb` connection string:
-   ```xml
-   <add name="CoreOpsDb"
-        connectionString="Server=localhost\SQLEXPRESS;Database=load_testing;Integrated Security=True;TrustServerCertificate=True;"
-        providerName="System.Data.SqlClient" />
-   ```
-   *(Update `JwtSecret` before deploying to production.)*
-2. Open `backend/CoreOps.Api.sln` in **Visual Studio 2022** (or 2019).
-3. Press **F5** (or run via IIS Express on `http://localhost:51500/`).
-
-To build from the command line:
+### 2. Build & Run the .NET Framework 4.8 Web API
 
 ```powershell
 & "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe" backend\CoreOps.Api.sln /t:Restore,Build /p:Configuration=Debug
 ```
 
-> **Note:** On this machine the `.NET Framework 4.7.2` targeting pack is installed (`v4.7.2`), which is the in-place supported 4.7.x release.
+Open `backend/CoreOps.Api.sln` in Visual Studio 2022 and run via **IIS Express** (or deploy `backend/CoreOps.Api` to **IIS** with an Integrated .NET v4.0 application pool on `http://localhost:51500/`).
 
-### 3. Run the Angular Frontend
+Health check: `GET http://localhost:51500/api/health`
 
-Verify the API URL in `frontend/src/environments/environment.ts` matches your backend (`http://localhost:51500/api`), then run:
+### 3. Run the AngularJS Frontend
 
 ```powershell
 cd frontend
@@ -129,15 +102,4 @@ npm.cmd install
 npm.cmd start
 ```
 
-Open **http://localhost:4200** in your browser. Unauthenticated users are redirected to `/login`; sign in with `admin@coreops.local` / `Admin@123` or click **Create an account** to register a new user.
-
-## API Conventions
-
-All resource endpoints (`/api/{resource}`) require `Authorization: Bearer <token>` and expose:
-
-- `GET /api/{resource}?search=&status=&page=1&pageSize=10` → `{ items, totalCount, page, pageSize, stats }`
-- `GET /api/{resource}/lookup` → `[{ id, label, extra }]`
-- `GET /api/{resource}/{id}` → single record DTO
-- `POST /api/{resource}` → creates record (`201 Created`)
-- `PUT /api/{resource}/{id}` → updates record (`200 OK`)
-- `DELETE /api/{resource}/{id}` → deletes record (`200 OK`, or `409 Conflict` if referenced by another table)
+Open **http://localhost:4200** in your browser (or deploy the `frontend/` folder directly as an **IIS** static site using the included `frontend/web.config`).

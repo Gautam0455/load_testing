@@ -1,0 +1,60 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Active Sessions</h1>
+    <p class="page-subtitle">Track JWT Bearer tokens and HttpOnly cookie sessions issued to your account.</p>
+  </div>
+  <div class="header-actions">
+    <button type="button" class="btn btn-secondary" ng-click="vm.load()">Refresh</button>
+    <button type="button" class="btn btn-danger" ng-click="vm.revokeAll()">Sign Out All Devices</button>
+  </div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card tone-success">
+    <div class="stat-label">Active Sessions</div>
+    <div class="stat-value">{{ vm.activeCount() }}</div>
+  </div>
+  <div class="stat-card tone-primary">
+    <div class="stat-label">Total Logged Sessions</div>
+    <div class="stat-value">{{ vm.sessions.length }}</div>
+  </div>
+</div>
+
+<div class="alert alert-danger" ng-if="vm.error">{{ vm.error }}</div>
+
+<div class="card">
+  <div class="card-header"><h3>Session History (Latest 20)</h3></div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Session ID (JTI)</th>
+          <th>Method</th>
+          <th>IP Address</th>
+          <th>Issued</th>
+          <th>Expires</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr ng-if="vm.loading"><td colspan="6" class="empty-state">Loading sessions...</td></tr>
+        <tr ng-if="!vm.loading && vm.sessions.length === 0"><td colspan="6" class="empty-state">No sessions found.</td></tr>
+        <tr ng-if="!vm.loading" ng-repeat="s in vm.sessions">
+          <td>
+            <span class="code-pill">{{ s.jti | limitTo:12 }}...</span>
+            <span class="badge badge-primary" style="margin-left:6px;" ng-if="s.isCurrent">Current</span>
+          </td>
+          <td>{{ s.authMethod }}</td>
+          <td>{{ s.ipAddress || '—' }}</td>
+          <td class="cell-sub">{{ s.issuedAt | date:'medium' }}</td>
+          <td class="cell-sub">{{ s.expiresAt | date:'medium' }}</td>
+          <td>
+            <span class="badge" ng-class="s.isActive ? 'badge-success' : 'badge-neutral'">
+              {{ s.isActive ? 'Active' : 'Revoked' }}
+            </span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
